@@ -4,12 +4,18 @@ const mongoose = require('mongoose');
 const cors     = require('cors');
 
 const advisorRoutes = require('./routes/advisor');
+const { Order } = require('./models/index');
+const { importData } = require('./servicios/importar');
 const { startNightlyJob, startHourlyAlertJob } = require('./jobs/nightlyUpdate');
 
 const app  = express();
 const PORT = process.env.PORT || 4000;
 
-app.use(cors());
+app.use(cors({
+  origin: '*',
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+}));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -42,8 +48,17 @@ app.use((err, req, res, _next) => {
 
 mongoose
   .connect(process.env.MONGO_URI)
-  .then(() => {
+  .then(async () => {
     console.log('✓ MongoDB conectado');
+
+    const orderCount = await Order.estimatedDocumentCount();
+    if (!orderCount) {
+      console.warn('⚠ No hay pedidos en MongoDB. Importando datos CSV automáticamente...');
+      await importData();
+      const importedCount = await Order.estimatedDocumentCount();
+      console.log(`✓ Orders en MongoDB: ${importedCount}`);
+    }
+
     startNightlyJob();
     startHourlyAlertJob();
     app.listen(PORT, () => console.log(`✓ Servidor en http://localhost:${PORT}`));

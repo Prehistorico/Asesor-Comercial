@@ -6,10 +6,12 @@ const { generateRecommendations }              = require('../services/recommenda
 const { processFeedback, getLearningInsights } = require('../services/learningService');
 const { getBenchmark }                         = require('../services/benchmarkService');
 const { createGoal, getGoalProgress, updateGoalStatus } = require('../services/goalsService');
-const { ClientProfile, Recommendation, Order } = require('../models');
+const { ClientProfile, Recommendation, Order } = require('../models/index');
 
 router.post('/analyze', async (req, res) => {
   const { customer_id } = req.body;
+
+  console.log(`\n🔍 Analizando cliente: ${customer_id}...`);
   if (!customer_id) return res.status(400).json({ error: 'customer_id requerido' });
 
   const profile = await analyzeClient(customer_id);
